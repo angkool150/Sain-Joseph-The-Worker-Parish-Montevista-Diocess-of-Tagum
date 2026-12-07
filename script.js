@@ -1,7 +1,10 @@
 const timeEl = document.querySelector('.time');
 const headingTop = document.getElementById('heading-top');
 const headingBottom = document.getElementById('heading-bottom');
+const greetingEl = document.getElementById('greeting');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* ===== Countdown (uses the visitor's local time) ===== */
 function getNextChristmas() {
     const now = new Date();
     const xmas = new Date(now.getFullYear(), 11, 25, 0, 0, 0);
@@ -27,16 +30,18 @@ let countDownDate;
 
 function startCountdown() {
     const xmasMode = isChristmasMode();
+    document.body.dataset.mode = xmasMode ? 'christmas' : 'newyear';
+    headingTop.textContent = 'ONLY';
 
     if (xmasMode) {
         countDownDate = getNextChristmas();
-        headingTop.textContent = 'ONLY';
         headingBottom.textContent = 'UNTIL CHRISTMAS!';
+        greetingEl.textContent = 'Preparing our hearts for the birth of our Savior.';
     } else {
         countDownDate = getNextNewYear();
-        headingTop.textContent = 'ONLY';
         const year = new Date(countDownDate).getFullYear();
         headingBottom.textContent = `UNTIL NEW YEAR ${year}!`;
+        greetingEl.textContent = 'Welcoming a new year of grace, hope and blessings.';
     }
 
     timeEl.style.display = '';
@@ -59,16 +64,12 @@ function startCountdown() {
         if (distance <= 0) {
             if (timer) clearInterval(timer);
             timeEl.style.display = 'none';
+            headingTop.textContent = xmasMode ? 'Merry' : 'Happy';
+            headingBottom.textContent = xmasMode ? 'Christmas!' : 'New Year!';
+            greetingEl.textContent = 'From our parish family to yours.';
 
-            if (xmasMode) {
-                headingTop.textContent = 'Merry';
-                headingBottom.textContent = 'Christmas!';
-            } else {
-                headingTop.textContent = 'Happy';
-                headingBottom.textContent = 'New Year!';
-            }
-
-            setTimeout(function () { startCountdown(); }, 5 * 60 * 1000);
+            // Show the greeting for 5 minutes, then start the next countdown
+            setTimeout(startCountdown, 5 * 60 * 1000);
             return false;
         }
 
@@ -82,25 +83,132 @@ function startCountdown() {
 
 startCountdown();
 
-(function () {
+/* ===== Gentle flickering glow on the cards ===== */
+if (!reduceMotion) {
     const boxes = document.querySelectorAll('.text-time-box');
-    if (!boxes || boxes.length === 0) return;
+    setInterval(() => {
+        boxes.forEach((box) => {
+            box.style.setProperty('--glow-alpha', (0.15 + Math.random() * 0.4).toFixed(2));
+        });
+    }, 1100);
+}
+
+/* ===== Music button ===== */
+const music = document.getElementById('music');
+const musicButton = document.getElementById('music-toggle');
+
+function updateMusicButton() {
+    const playing = !music.paused;
+    musicButton.textContent = playing ? '❚❚ Pause music' : '♪ Play music';
+    musicButton.setAttribute('aria-pressed', String(playing));
+}
+
+musicButton.addEventListener('click', () => {
+    if (music.paused) {
+        music.play().catch(updateMusicButton);
+    } else {
+        music.pause();
+    }
+});
+
+music.addEventListener('play', updateMusicButton);
+music.addEventListener('pause', updateMusicButton);
+updateMusicButton();
+
+/* ===== Snow, golden lights, stars and fireworks ===== */
+(function () {
+    const canvas = document.getElementById('sky');
+    const ctx = canvas.getContext('2d');
+    let width, height, snow = [], lights = [], sparks = [];
+    let lastTime = 0, nextFirework = 2000;
 
     function rand(min, max) { return Math.random() * (max - min) + min; }
 
-    function flicker(box) {
-        const size = Math.round(rand(12, 42)) + 'px';
-        const alpha = (rand(0.25, 0.76)).toFixed(2);
-        box.style.setProperty('--glow-size', size);
-        box.style.setProperty('--glow-alpha', alpha);
-        box.style.transform = `scale(${(rand(0.992, 1.012)).toFixed(3)})`;
+    function resize() {
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        const oldWidth = width;
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width * ratio;
+        canvas.height = height * ratio;
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+        // Only recreate particles when the width changes (not on mobile scroll)
+        if (width !== oldWidth) {
+            const small = width < 650;
+            snow = Array.from({ length: small ? 45 : 100 }, () => ({
+                x: rand(0, width), y: rand(0, height), r: rand(0.7, 2.6),
+                speed: rand(18, 55), phase: rand(0, 6.3)
+            }));
+            lights = Array.from({ length: small ? 18 : 40 }, () => ({
+                x: rand(0, width), y: rand(0, height), r: rand(1, 4),
+                speed: rand(3, 12), phase: rand(0, 6.3)
+            }));
+        }
+        if (reduceMotion) draw(0, 0);
     }
 
-    setInterval(() => {
-        boxes.forEach((box) => {
-            setTimeout(() => flicker(box), Math.random() * 700);
-        });
-    }, 950);
+    function dot(x, y, r, color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+    }
 
-    boxes.forEach((box) => flicker(box));
+    function firework() {
+        const x = rand(width * 0.1, width * 0.9);
+        const y = rand(height * 0.1, height * 0.4);
+        for (let i = 0; i < 28; i++) {
+            const angle = (Math.PI * 2 * i) / 28;
+            const speed = rand(40, 90);
+            sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 1 });
+        }
+    }
+
+    function draw(time, dt) {
+        ctx.clearRect(0, 0, width, height);
+
+        lights.forEach((p) => {
+            p.y -= p.speed * dt;
+            if (p.y < -10) p.y = height + 10;
+            const alpha = 0.25 + 0.2 * Math.sin(time / 900 + p.phase);
+            dot(p.x, p.y, p.r * 3, `rgba(212, 175, 55, ${alpha * 0.18})`);
+            dot(p.x, p.y, p.r * 0.7, `rgba(247, 231, 161, ${alpha + 0.15})`);
+        });
+
+        snow.forEach((p) => {
+            p.y += p.speed * dt;
+            p.x += Math.sin(time / 1400 + p.phase) * 12 * dt;
+            if (p.y > height + 5) { p.y = -5; p.x = rand(0, width); }
+            dot(p.x, p.y, p.r, 'rgba(255, 255, 255, 0.6)');
+        });
+
+        sparks = sparks.filter((s) => s.life > 0);
+        sparks.forEach((s) => {
+            s.x += s.vx * dt;
+            s.y += s.vy * dt;
+            s.vy += 25 * dt;
+            s.life -= 0.6 * dt;
+            dot(s.x, s.y, 1.5, `rgba(247, 231, 161, ${Math.max(s.life, 0) * 0.8})`);
+        });
+    }
+
+    function animate(time) {
+        const dt = Math.min((time - lastTime) / 1000, 0.05);
+        lastTime = time;
+
+        if (time > nextFirework) {
+            firework();
+            // Fireworks are more frequent during the New Year countdown
+            const gap = document.body.dataset.mode === 'newyear' ? 2200 : 7000;
+            nextFirework = time + gap + rand(0, 1500);
+        }
+
+        draw(time, dt);
+        requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    if (!reduceMotion) requestAnimationFrame(animate);
 })();
