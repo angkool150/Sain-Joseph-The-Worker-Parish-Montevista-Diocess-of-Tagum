@@ -83,12 +83,80 @@ function startCountdown() {
 
 startCountdown();
 
+/* ===== Glowing Christmas lights string along the top ===== */
+(function () {
+    const lightsContainer = document.querySelector('.lights');
+    if (!lightsContainer) return;
+
+    const palette = ['bulb-champagne', 'bulb-ruby', 'bulb-gold', 'bulb-emerald', 'bulb-amber'];
+    let lastWidth = 0;
+
+    function buildChristmasLights() {
+        const width = window.innerWidth;
+        if (width === lastWidth) return;
+        lastWidth = width;
+
+        const segmentWidth = width < 650 ? 115 : 150;
+        const segments = Math.max(3, Math.ceil(width / segmentWidth));
+        const actualSegmentWidth = width / segments;
+        const startY = 2;
+        const controlY = width < 650 ? 18 : 22;
+
+        let pathData = `M 0 ${startY}`;
+        for (let i = 0; i < segments; i++) {
+            const x0 = i * actualSegmentWidth;
+            const x1 = (i + 1) * actualSegmentWidth;
+            const cx = (x0 + x1) / 2;
+            pathData += ` Q ${cx.toFixed(1)} ${controlY} ${x1.toFixed(1)} ${startY}`;
+        }
+
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('class', 'lights-wire');
+        svg.setAttribute('viewBox', `0 0 ${width} 26`);
+        svg.setAttribute('preserveAspectRatio', 'none');
+
+        const path = document.createElementNS(svgNS, 'path');
+        path.setAttribute('d', pathData);
+        svg.appendChild(path);
+
+        const fragment = document.createDocumentFragment();
+        fragment.appendChild(svg);
+
+        const bulbPositions = [0.18, 0.5, 0.82];
+        let bulbIndex = 0;
+
+        for (let i = 0; i < segments; i++) {
+            const x0 = i * actualSegmentWidth;
+            bulbPositions.forEach((t) => {
+                const x = x0 + actualSegmentWidth * t;
+                // Quadratic Bezier Y along the scalloped wire
+                const wireY = (1 - t) * (1 - t) * startY + 2 * (1 - t) * t * controlY + t * t * startY;
+
+                const bulb = document.createElement('span');
+                bulb.className = `light-bulb ${palette[bulbIndex % palette.length]}`;
+                bulb.style.left = `${x.toFixed(1)}px`;
+                bulb.style.top = `${(wireY + 3).toFixed(1)}px`;
+                bulb.style.setProperty('--twinkle-duration', `${(2.2 + (bulbIndex % 5) * 0.45).toFixed(2)}s`);
+                bulb.style.setProperty('--twinkle-delay', `${(-((bulbIndex * 0.67) % 3.6)).toFixed(2)}s`);
+                fragment.appendChild(bulb);
+                bulbIndex++;
+            });
+        }
+
+        lightsContainer.replaceChildren(fragment);
+    }
+
+    window.addEventListener('resize', buildChristmasLights);
+    buildChristmasLights();
+})();
+
 /* ===== Gentle flickering glow on the cards ===== */
 if (!reduceMotion) {
     const boxes = document.querySelectorAll('.text-time-box');
     setInterval(() => {
         boxes.forEach((box) => {
-            box.style.setProperty('--glow-alpha', (0.15 + Math.random() * 0.4).toFixed(2));
+            box.style.setProperty('--glow-alpha', (0.2 + Math.random() * 0.42).toFixed(2));
         });
     }, 1100);
 }
@@ -119,7 +187,7 @@ updateMusicButton();
 (function () {
     const canvas = document.getElementById('sky');
     const ctx = canvas.getContext('2d');
-    let width, height, snow = [], lights = [], sparks = [];
+    let width, height, snow = [], lights = [], stars = [], sparks = [];
     let lastTime = 0, nextFirework = 2000;
 
     function rand(min, max) { return Math.random() * (max - min) + min; }
@@ -141,8 +209,12 @@ updateMusicButton();
                 speed: rand(18, 55), phase: rand(0, 6.3)
             }));
             lights = Array.from({ length: small ? 18 : 40 }, () => ({
-                x: rand(0, width), y: rand(0, height), r: rand(1, 4),
+                x: rand(0, width), y: rand(0, height), r: rand(1.1, 4.2),
                 speed: rand(3, 12), phase: rand(0, 6.3)
+            }));
+            stars = Array.from({ length: small ? 22 : 45 }, () => ({
+                x: rand(0, width), y: rand(0, height * 0.65), r: rand(0.6, 1.5),
+                phase: rand(0, 6.3)
             }));
         }
         if (reduceMotion) draw(0, 0);
@@ -153,6 +225,16 @@ updateMusicButton();
         ctx.beginPath();
         ctx.arc(x, y, r, 0, Math.PI * 2);
         ctx.fill();
+    }
+
+    function glowLight(x, y, r, alpha) {
+        const outerRadius = r * 4.5;
+        const grad = ctx.createRadialGradient(x, y, 0, x, y, outerRadius);
+        grad.addColorStop(0, `rgba(255, 248, 214, ${Math.min(alpha + 0.3, 0.9)})`);
+        grad.addColorStop(0.35, `rgba(247, 231, 161, ${alpha * 0.45})`);
+        grad.addColorStop(0.7, `rgba(212, 175, 55, ${alpha * 0.14})`);
+        grad.addColorStop(1, 'rgba(212, 175, 55, 0)');
+        dot(x, y, outerRadius, grad);
     }
 
     function firework() {
@@ -168,12 +250,16 @@ updateMusicButton();
     function draw(time, dt) {
         ctx.clearRect(0, 0, width, height);
 
+        stars.forEach((s) => {
+            const alpha = 0.2 + 0.35 * (0.5 + 0.5 * Math.sin(time / 1100 + s.phase));
+            dot(s.x, s.y, s.r, `rgba(255, 246, 207, ${alpha})`);
+        });
+
         lights.forEach((p) => {
             p.y -= p.speed * dt;
-            if (p.y < -10) p.y = height + 10;
-            const alpha = 0.25 + 0.2 * Math.sin(time / 900 + p.phase);
-            dot(p.x, p.y, p.r * 3, `rgba(212, 175, 55, ${alpha * 0.18})`);
-            dot(p.x, p.y, p.r * 0.7, `rgba(247, 231, 161, ${alpha + 0.15})`);
+            if (p.y < -16) p.y = height + 16;
+            const alpha = 0.28 + 0.22 * Math.sin(time / 900 + p.phase);
+            glowLight(p.x, p.y, p.r, alpha);
         });
 
         snow.forEach((p) => {

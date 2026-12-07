@@ -12,6 +12,7 @@
   --radius: 24px;
   --serif: "Cormorant Garamond", Georgia, serif;
   --sans: "Poppins", Arial, sans-serif;
+  --ease-smooth: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 * {
@@ -69,11 +70,116 @@ audio {
   top: 0;
   left: 0;
   width: 100%;
+  height: 44px;
+  z-index: 2;
+  background: radial-gradient(ellipse 90% 100% at 50% 0%, rgba(247, 231, 161, 0.14), transparent 75%);
+  pointer-events: none;
+  overflow: visible;
+}
+
+.lights:empty {
   height: 16px;
   border-top: 1px solid rgba(212, 175, 55, 0.35);
   background: radial-gradient(circle at 50% 7px, var(--champagne) 0 2.5px, rgba(212, 175, 55, 0.35) 4px, transparent 9px) 0 0 / 56px 16px repeat-x;
   animation: twinkle 3.5s ease-in-out infinite alternate;
+}
+
+.lights-wire {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 26px;
+  overflow: visible;
+}
+
+.lights-wire path {
+  fill: none;
+  stroke: rgba(212, 175, 55, 0.38);
+  stroke-width: 1.4;
+}
+
+.light-bulb {
+  --bulb-color: #f7e7a1;
+  --bulb-glow: rgba(247, 231, 161, 0.65);
+  position: absolute;
+  width: 9px;
+  height: 14px;
+  margin-left: -4.5px;
+  border-radius: 50% 50% 50% 50% / 38% 38% 62% 62%;
+  background: radial-gradient(circle at 38% 32%, #ffffff 0%, var(--bulb-color) 52%, rgba(20, 14, 6, 0.32) 100%);
+  box-shadow:
+    0 0 8px var(--bulb-color),
+    0 0 20px var(--bulb-glow),
+    0 4px 32px var(--bulb-glow);
+  transform-origin: top center;
+  animation: bulbTwinkle var(--twinkle-duration, 3.2s) ease-in-out var(--twinkle-delay, 0s) infinite alternate;
+  will-change: opacity, transform, filter;
+}
+
+/* Socket cap connecting the bulb to the wire */
+.light-bulb::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 6px;
+  height: 5px;
+  transform: translateX(-50%);
+  border-radius: 2px 2px 1px 1px;
+  background: linear-gradient(180deg, #3c3322, #1d180e);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* Soft ambient light halo behind each bulb */
+.light-bulb::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--bulb-glow) 0%, transparent 72%);
+  opacity: 0.72;
   pointer-events: none;
+}
+
+.bulb-champagne {
+  --bulb-color: #fff3c4;
+  --bulb-glow: rgba(255, 243, 196, 0.68);
+}
+
+.bulb-gold {
+  --bulb-color: #ffd45c;
+  --bulb-glow: rgba(247, 201, 72, 0.72);
+}
+
+.bulb-amber {
+  --bulb-color: #ffab4a;
+  --bulb-glow: rgba(255, 171, 74, 0.66);
+}
+
+.bulb-ruby {
+  --bulb-color: #f06e5d;
+  --bulb-glow: rgba(240, 110, 93, 0.62);
+}
+
+.bulb-emerald {
+  --bulb-color: #5cc98b;
+  --bulb-glow: rgba(92, 201, 139, 0.58);
+}
+
+/* Keep New Year mode focused on champagne and gold celebration lights */
+body[data-mode="newyear"] .bulb-ruby {
+  --bulb-color: #ffe8a3;
+  --bulb-glow: rgba(255, 232, 163, 0.68);
+}
+
+body[data-mode="newyear"] .bulb-emerald {
+  --bulb-color: #f5c951;
+  --bulb-glow: rgba(245, 201, 81, 0.68);
 }
 
 /* Hanging gold ornaments */
@@ -84,7 +190,7 @@ audio {
   height: 140px;
   background: linear-gradient(transparent, var(--deep-gold));
   transform-origin: top;
-  animation: sway 6s ease-in-out infinite alternate;
+  animation: sway 6.5s ease-in-out infinite alternate;
   pointer-events: none;
 }
 
@@ -97,7 +203,8 @@ audio {
   height: 46px;
   border-radius: 50%;
   background: radial-gradient(circle at 32% 28%, #fff6cf, var(--gold) 32%, var(--deep-gold) 60%, #4a360c);
-  box-shadow: 0 0 24px rgba(212, 175, 55, 0.35);
+  box-shadow: 0 0 24px rgba(212, 175, 55, 0.35), 0 0 46px rgba(247, 231, 161, 0.16);
+  animation: ornamentGlow 4.2s ease-in-out infinite alternate;
 }
 
 .ornament-left {
@@ -122,6 +229,12 @@ audio {
   height: 110px;
   object-fit: contain;
   filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.55)) drop-shadow(0 0 18px rgba(247, 231, 161, 0.3));
+  transition: transform 0.6s var(--ease-smooth), filter 0.6s var(--ease-smooth);
+}
+
+.image-logo img:hover {
+  transform: scale(1.02);
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.65)) drop-shadow(0 0 24px rgba(247, 231, 161, 0.48));
 }
 
 .container {
@@ -143,6 +256,8 @@ audio {
   font-weight: 500;
   letter-spacing: 0.34em;
   text-transform: uppercase;
+  text-shadow: 0 0 14px rgba(212, 175, 55, 0.35);
+  animation: eyebrowGlow 3.8s ease-in-out infinite alternate;
 }
 
 h1 {
@@ -179,6 +294,7 @@ h1 {
 }
 
 .countdown {
+  position: relative;
   width: 100%;
   padding: clamp(20px, 4vw, 40px);
   border-radius: 32px;
@@ -186,6 +302,28 @@ h1 {
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
     0 30px 80px rgba(0, 0, 0, 0.5),
     0 0 60px rgba(212, 175, 55, 0.12);
+  transition: border-color 0.65s var(--ease-smooth);
+}
+
+.countdown::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0 76px rgba(212, 175, 55, 0.22);
+  opacity: 0;
+  transition: opacity 0.65s var(--ease-smooth);
+  pointer-events: none;
+}
+
+.countdown:hover {
+  border-color: rgba(247, 231, 161, 0.28);
+}
+
+.countdown:hover::after {
+  opacity: 1;
 }
 
 .countdown h2 {
@@ -219,8 +357,25 @@ h1 {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.025) 55%, rgba(212, 175, 55, 0.07));
+  background-color: rgba(212, 175, 55, 0);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 16px 34px rgba(0, 0, 0, 0.35);
-  transition: transform 0.3s ease, border-color 0.3s ease;
+  transition:
+    transform 0.55s var(--ease-smooth),
+    border-color 0.55s var(--ease-smooth),
+    background-color 0.55s var(--ease-smooth);
+  will-change: transform;
+}
+
+/* Symmetrical soft glass highlight on hover */
+.text-time-box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 0%, rgba(255, 248, 214, 0.22), rgba(212, 175, 55, 0.08) 48%, transparent 78%);
+  opacity: 0;
+  transition: opacity 0.55s var(--ease-smooth);
+  pointer-events: none;
 }
 
 /* Soft outer glow; script.js changes its strength */
@@ -229,15 +384,24 @@ h1 {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: 0 0 30px rgba(212, 175, 55, 0.55);
+  box-shadow: 0 0 36px rgba(247, 231, 161, 0.6), 0 0 16px rgba(212, 175, 55, 0.36);
   opacity: var(--glow-alpha);
-  transition: opacity 0.9s ease;
+  transition: opacity 0.65s var(--ease-smooth);
   pointer-events: none;
 }
 
 .text-time-box:hover {
-  transform: translateY(-6px);
-  border-color: rgba(247, 231, 161, 0.55);
+  transform: translateY(-4px) scale(1.02);
+  border-color: rgba(247, 231, 161, 0.62);
+  background-color: rgba(212, 175, 55, 0.08);
+}
+
+.text-time-box:hover::before {
+  opacity: 1;
+}
+
+.text-time-box:hover::after {
+  opacity: 0.92;
 }
 
 .time-box {
@@ -250,7 +414,12 @@ h1 {
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 12px rgba(212, 175, 55, 0.4));
+  filter: drop-shadow(0 0 12px rgba(212, 175, 55, 0.42));
+  transition: transform 0.55s var(--ease-smooth);
+}
+
+.text-time-box:hover .time-box {
+  transform: scale(1.025);
 }
 
 .unit {
@@ -261,24 +430,68 @@ h1 {
   font-weight: 500;
   letter-spacing: 0.22em;
   text-transform: uppercase;
+  transition: color 0.5s var(--ease-smooth);
+}
+
+.text-time-box:hover .unit {
+  color: var(--champagne);
 }
 
 /* ===== Music button ===== */
 .music-toggle {
+  position: relative;
   min-height: 44px;
   padding: 10px 24px;
   border-radius: 999px;
   color: var(--champagne);
   font: 500 0.85rem var(--sans);
   cursor: pointer;
-  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 20px rgba(0, 0, 0, 0.28);
+  transition:
+    transform 0.5s var(--ease-smooth),
+    border-color 0.5s var(--ease-smooth),
+    background-color 0.5s var(--ease-smooth),
+    color 0.5s var(--ease-smooth);
+}
+
+.music-toggle::after,
+.footer-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 22px rgba(212, 175, 55, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-smooth);
+  pointer-events: none;
+}
+
+.music-toggle[aria-pressed="true"] {
+  border-color: rgba(212, 175, 55, 0.55);
+}
+
+.music-toggle[aria-pressed="true"]::after {
+  animation: musicPulse 2.8s ease-in-out infinite alternate;
 }
 
 .music-toggle:hover,
 .footer-link:hover {
   transform: translateY(-2px);
-  border-color: var(--gold);
-  background: rgba(212, 175, 55, 0.16);
+  border-color: rgba(247, 231, 161, 0.72);
+  background-color: rgba(212, 175, 55, 0.18);
+  color: #fff8dc;
+}
+
+.music-toggle:hover::after,
+.footer-link:hover::after {
+  opacity: 1;
+  animation: none;
+}
+
+.music-toggle:active,
+.footer-link:active {
+  transform: translateY(0) scale(0.985);
+  transition-duration: 0.16s;
 }
 
 .music-toggle:focus-visible,
@@ -315,6 +528,12 @@ h1 {
   width: auto;
   max-width: 120px;
   object-fit: contain;
+  transition: transform 0.55s var(--ease-smooth), filter 0.55s var(--ease-smooth);
+}
+
+.footer-logo:hover {
+  transform: scale(1.04);
+  filter: drop-shadow(0 0 12px rgba(247, 231, 161, 0.45));
 }
 
 .footer-text,
@@ -337,6 +556,7 @@ h1 {
 }
 
 .footer-link {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -346,13 +566,24 @@ h1 {
   border-radius: 999px;
   color: var(--champagne);
   text-decoration: none;
-  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 6px 16px rgba(0, 0, 0, 0.22);
+  transition:
+    transform 0.5s var(--ease-smooth),
+    border-color 0.5s var(--ease-smooth),
+    background-color 0.5s var(--ease-smooth),
+    color 0.5s var(--ease-smooth);
 }
 
 .footer-icon {
   width: 18px;
   height: 18px;
   fill: var(--gold);
+  transition: transform 0.5s var(--ease-smooth), fill 0.5s var(--ease-smooth);
+}
+
+.footer-link:hover .footer-icon {
+  transform: scale(1.08);
+  fill: var(--champagne);
 }
 
 /* ===== Animations ===== */
@@ -373,6 +604,51 @@ h1 {
   to { opacity: 1; }
 }
 
+@keyframes bulbTwinkle {
+  0% {
+    opacity: 0.58;
+    filter: brightness(0.85);
+    transform: scale(0.95);
+  }
+  55% {
+    opacity: 0.92;
+    filter: brightness(1.08);
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1.22);
+    transform: scale(1.06);
+  }
+}
+
+@keyframes ornamentGlow {
+  from {
+    box-shadow: 0 0 22px rgba(212, 175, 55, 0.32), 0 0 42px rgba(247, 231, 161, 0.14);
+  }
+  to {
+    box-shadow: 0 0 32px rgba(212, 175, 55, 0.52), 0 0 60px rgba(247, 231, 161, 0.28);
+  }
+}
+
+@keyframes eyebrowGlow {
+  from {
+    text-shadow: 0 0 10px rgba(212, 175, 55, 0.25);
+  }
+  to {
+    text-shadow: 0 0 20px rgba(247, 231, 161, 0.55);
+  }
+}
+
+@keyframes musicPulse {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+
 @keyframes sway {
   from { transform: rotate(-3deg); }
   to { transform: rotate(3deg); }
@@ -384,6 +660,8 @@ h1 {
 }
 
 @media (max-width: 650px) {
+  .light-bulb { width: 8px; height: 12px; margin-left: -4px; }
+  .light-bulb::after { width: 26px; height: 26px; }
   .image-logo img { height: 80px; }
   .container { gap: 22px; padding: 22px 14px 30px; }
   .eyebrow { letter-spacing: 0.22em; }
